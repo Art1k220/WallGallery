@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>wallgallery_v4</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#0b0c0f; --panel:#14161b; --panel2:#1b1e25; --line:#272b34;
+  --text:#eceef2; --muted:#8a90a0; --accent:#8b9cff; --danger:#ff6b7a;
+  --radius:16px; --t:.28s cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{scrollbar-color:#2b2f39 var(--bg)}
+body{background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 16px;transition:background var(--t),border-color var(--t),transform var(--t)}
+button:hover{background:#252934;border-color:#383e4b}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#0b0c0f;font-weight:600}
+button.primary:hover{background:#a3b1ff}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=password],textarea{width:100%;background:#0f1115;border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:none;transition:border-color var(--t)}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:96px}
+
+header{position:sticky;top:0;z-index:5;background:rgba(11,12,15,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:1840px;margin:0 auto;padding:16px 32px;display:flex;align-items:center;gap:16px}
+.logo{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-right:auto}
+.logo span{color:var(--accent)}
+.user{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border-radius:999px;max-width:320px}
+.user .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#0b0c0f;display:grid;place-items:center;font-weight:700;overflow:hidden;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.big{width:96px;height:96px;font-size:36px}
+.badge{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 10px}
+
+main{max-width:1840px;margin:0 auto;padding:24px 32px 90px}
+.intro{color:var(--muted);margin-bottom:16px;max-width:760px;white-space:pre-wrap;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:999px;padding:6px 16px;background:transparent;color:var(--muted)}
+.chip.on{background:var(--text);border-color:var(--text);color:var(--bg)}
+#filters{margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:20px}
+.card{position:relative;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:var(--panel);animation:rise .45s both}
+.card .open{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;border-radius:0}
+.card .open:active{transform:none}
+.card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.card:hover img{transform:scale(1.04)}
+.card .meta{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:12px;padding:44px 16px 14px;background:linear-gradient(transparent,rgba(0,0,0,.82));pointer-events:none}
+.card .title{margin-right:auto;min-width:0}
+.card .title b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .title small{color:#b9bec9}
+.card .meta button{pointer-events:auto;background:rgba(20,22,27,.8)}
+.empty{text-align:center;color:var(--muted);padding:100px 20px}
+
+dialog{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:20px;margin:auto;padding:0;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto}
+dialog[open]{animation:rise .3s both}
+dialog::backdrop{background:rgba(3,4,6,.75);backdrop-filter:blur(6px)}
+.box{padding:24px;display:flex;flex-direction:column;gap:14px}
+.box h2{font-size:20px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px}
+label input,label textarea{color:var(--text);font-size:15px}
+.hint{color:var(--muted);font-size:13px}
+
+#admin{width:min(1100px,calc(100vw - 32px));height:calc(100vh - 80px)}
+.tabs{position:sticky;top:0;background:var(--panel);z-index:2;display:flex;gap:8px;padding:16px 24px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.tabs h2{font-size:18px;margin-right:auto}
+.drop{border:2px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;transition:border-color var(--t),background var(--t)}
+.drop.over{border-color:var(--accent);background:rgba(139,156,255,.08)}
+.item{display:grid;grid-template-columns:200px 1fr auto;gap:16px;align-items:start;padding:14px;border:1px solid var(--line);border-radius:var(--radius)}
+.item img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
+.item .fields{display:flex;flex-direction:column;gap:10px;min-width:0}
+.item .chip{font-size:13px;padding:3px 12px}
+.item .chip.on{background:var(--accent);border-color:var(--accent)}
+.line{display:flex;gap:10px;align-items:center}
+.line input{flex:1;min-width:0}
+
+#viewer{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:100vh;max-height:100dvh;border:0;border-radius:0;background:#000;overflow:hidden}
+#viewImg{width:100%;height:100%;object-fit:contain;display:block;transition:opacity var(--t)}
+#viewImg.loading{opacity:0}
+.over{position:absolute;transition:opacity var(--t)}
+#viewer.idle .over{opacity:0;pointer-events:none}
+#viewer.idle{cursor:none}
+.vtop{top:0;left:0;right:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;padding:16px 20px 40px;background:linear-gradient(rgba(0,0,0,.8),transparent)}
+.vtop .title{margin-right:auto}
+.nav{top:50%;margin-top:-28px;width:56px;height:56px;border-radius:50%;font-size:28px;line-height:1;background:rgba(20,22,27,.7);padding:0}
+#prev{left:18px} #next{right:18px}
+#howto{left:50%;bottom:24px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));background:rgba(20,22,27,.95);border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px}
+#howto ol{padding-left:20px;margin:8px 0}
+
+#hotspot{position:fixed;left:0;right:0;bottom:0;height:10px;z-index:8}
+#console{position:fixed;left:50%;bottom:20px;z-index:9;width:min(620px,calc(100vw - 32px));transform:translate(-50%,160%);visibility:hidden;opacity:0;transition:transform var(--t),opacity var(--t),visibility var(--t);background:#07080a;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 20px 60px #000a;font-family:Consolas,ui-monospace,monospace}
+#console.show{transform:translate(-50%,0);visibility:visible;opacity:1}
+#console input{border:0;background:none;padding:4px 0;font-family:inherit}
+#console .prompt{color:var(--accent);white-space:nowrap}
+
+#toasts{position:fixed;right:20px;bottom:20px;z-index:20;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:12px 16px;max-width:380px;animation:rise .3s both}
+.toast.error{border-left-color:var(--danger)}
+
+@keyframes rise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@media (max-width:700px){
+  .bar,main{padding-left:16px;padding-right:16px}
+  .user .name{display:none} .user{padding-right:5px}
+  .item{grid-template-columns:1fr}
+  .nav{width:44px;height:44px;margin-top:-22px}
+}
+@media (pointer:coarse){
+  button{min-height:44px}
+  #hotspot{height:calc(28px + env(safe-area-inset-bottom))}
+  input[type=text],input[type=password],textarea{font-size:16px}
+}
+@media (max-width:700px), (max-height:500px){
+  .bar{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:10px;gap:8px}
+  .logo{font-size:19px}
+  .badge{display:none}
+  .grid{gap:12px}
+  #filters{flex-wrap:nowrap;overflow-x:auto;margin-bottom:16px;padding-bottom:4px;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain}
+  #filters .chip{flex:none}
+  #admin,#profile,#picker{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+  .tabs{padding:10px 12px}
+  .tabs h2{flex-basis:100%}
+  #admin .box{padding:12px}
+  .vtop{padding:calc(10px + env(safe-area-inset-top)) 10px 30px;gap:6px}
+  .vtop .title{flex-basis:100%}
+  .vtop button{padding:7px 10px;font-size:13px}
+  .nav{top:auto;bottom:calc(20px + env(safe-area-inset-bottom))}
+  #howto{bottom:calc(76px + env(safe-area-inset-bottom));max-height:55dvh;overflow:auto}
+  #toasts{left:12px;right:12px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo">Wall<span>Gallery</span></div>
+    <span class="badge" id="adminBadge" hidden>Админ</span>
+    <button id="adminBtn" hidden>Админ-панель</button>
+    <button class="user" id="profileBtn" title="Редактировать профиль">
+      <span class="avatar" id="headAvatar"></span><span class="name" id="headName"></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <p class="intro" id="about"></p>
+  <nav class="chips" id="filters" aria-label="Разделы"></nav>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden></div>
+</main>
+
+<dialog id="viewer" aria-label="Просмотр обоев">
+  <img id="viewImg" alt="">
+  <div class="over vtop">
+    <div class="title"><b id="viewName"></b><div class="hint" id="viewInfo"></div></div>
+    <button class="primary" id="viewDownload">Скачать</button>
+    <button id="howBtn">Как поставить фоном?</button>
+    <button id="fsBtn">Весь экран</button>
+    <button id="viewClose">Закрыть</button>
+  </div>
+  <button class="over nav" id="prev" aria-label="Предыдущее">‹</button>
+  <button class="over nav" id="next" aria-label="Следующее">›</button>
+  <div class="over" id="howto" hidden>
+    <b>Как поставить фоном</b><br><span class="hint">Windows:</span>
+    <ol>
+      <li>Нажмите «Скачать»: файл обычно попадает в папку «Загрузки».</li>
+      <li>Откройте эту папку и щёлкните по файлу правой кнопкой мыши.</li>
+      <li>Выберите «Сделать фоновым изображением рабочего стола».</li>
+    </ol>
+    <div class="hint">Если такого пункта нет (так бывает с WebP): Параметры → Персонализация → Фон → «Фото» → выбрать файл. Сайт сам системный фон не меняет.</div>
+    <p class="hint"><b>Android:</b> скачайте, откройте файл в галерее, в меню выберите «Установить как обои».<br><b>iPhone:</b> сохраните изображение в «Фото», затем «Поделиться» → «Сделать обоями».</p>
+  </div>
+</dialog>
+
+<dialog id="profile">
+  <form class="box" id="profileForm">
+    <h2>Профиль</h2>
+    <div class="row">
+      <span class="avatar big" id="formAvatar"></span>
+      <button type="button" id="avatarPick">Выбрать аватар</button>
+      <button type="button" class="danger" id="avatarClear">Убрать</button>
+      <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
+    </div>
+    <label>Имя<input type="text" id="pName" maxlength="40" required></label>
+    <label>Описание<textarea id="pAbout" maxlength="300"></textarea></label>
+    <div class="row end">
+      <button type="button" data-close>Отмена</button>
+      <button class="primary" type="submit">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="admin">
+  <div class="tabs">
+    <h2>Админ-панель</h2>
+    <button class="chip on" data-tab="walls">Обои</button>
+    <button class="chip" data-tab="cats">Разделы</button>
+    <button id="adminProfile">Профиль</button>
+    <button data-close>Закрыть</button>
+  </div>
+  <section class="box" id="tab-walls">
+    <div class="drop" id="drop">
+      <p>Перетащите сюда JPG, PNG или WebP (до 40 МБ каждый)</p>
+      <p style="margin:10px 0"><button class="primary" id="pickFiles">Выбрать файлы</button></p>
+      <input type="file" id="files" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple hidden>
+      <div class="hint">Разделы для новых загрузок:</div>
+      <div class="chips" id="uploadCats" style="justify-content:center;margin-top:8px"></div>
+    </div>
+    <div id="wallList" class="box" style="padding:0"></div>
+  </section>
+  <section class="box" id="tab-cats" hidden>
+    <form class="line" id="catForm">
+      <input type="text" id="catName" placeholder="Название нового раздела" maxlength="40" required>
+      <button class="primary">Создать</button>
+    </form>
+    <div id="catList" class="box" style="padding:0"></div>
+    <p class="hint">Добавить обои в раздел можно кнопкой «Обои» рядом с ним или отметками на вкладке «Обои». Удаление раздела не удаляет сами изображения.</p>
+  </section>
+</dialog>
+
+<dialog id="picker">
+  <div class="box">
+    <h2 id="pickerTitle"></h2>
+    <div id="pickerList" class="box" style="padding:0"></div>
+    <div class="row end"><button class="primary" data-close>Готово</button></div>
+  </div>
+</dialog>
+
+<dialog id="confirm">
+  <div class="box">
+    <h2 id="confirmText"></h2>
+    <div class="row end">
+      <button id="confirmNo">Отмена</button>
+      <button class="danger" id="confirmYes">Удалить</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="hotspot" aria-hidden="true"></div>
+<form id="console" autocomplete="off">
+  <span class="prompt" id="prompt">&gt;</span>
+  <input type="text" id="cmd" aria-label="Консоль" spellcheck="false" autocapitalize="off">
+</form>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ---------- Утилиты ---------- */
+const $ = id => document.getElementById(id);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const TYPES = {'image/jpeg':'jpg', 'image/png':'png', 'image/webp':'webp'};
+const MAX_FILE = 40 * 1024 * 1024;
+
+function el(tag, props = {}, ...children){
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k in node) node[k] = v; else node.setAttribute(k, v);
+  }
+  node.append(...children);
+  return node;
+}
+
+function toast(text, isError){
+  const t = el('div', {className:'toast' + (isError ? ' error' : ''), textContent:text});
+  const open = [...document.querySelectorAll('dialog[open]')];
+  (open.length ? open[open.length - 1] : document.body).append($('toasts'));
+  $('toasts').append(t);
+  setTimeout(() => t.remove(), isError ? 6000 : 3000);
+}
+
+function saveError(e){
+  console.error(e);
+  const full = e && /quota/i.test(e.name + e.message);
+  toast(full ? 'Не хватает места в хранилище браузера. Изменение не сохранено.' : 'Не удалось сохранить изменение.', true);
+}
+
+const blobToDataURL = blob => new Promise((ok, fail) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result);
+  r.onerror = () => fail(r.error);
+  r.readAsDataURL(blob);
+});
+
+function dataURLToBlob(url){
+  const [head, body] = url.split(',');
+  const bin = atob(body);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], {type: head.slice(5, head.indexOf(';'))});
+}
+
+/* ---------- Хранилище: localStorage → память ---------- */
+/* Каждая запись лежит под своим ключом; Blob хранится как data URL. */
+function keyValueStorage(kv, kind){
+  const key = (s, id) => `wg:${s}:${id}`;
+  const decode = raw => {
+    const v = JSON.parse(raw);
+    if (typeof v.data === 'string' && v.data.startsWith('data:')) v.data = dataURLToBlob(v.data);
+    if (typeof v.thumb === 'string' && v.thumb.startsWith('data:')) v.thumb = dataURLToBlob(v.thumb);
+    return v;
+  };
+  return {
+    kind,
+    async all(s){
+      const out = [];
+      for (let i = 0; i < kv.length; i++) {
+        const k = kv.key(i);
+        if (k.startsWith(`wg:${s}:`)) out.push(decode(kv.getItem(k)));
+      }
+      return out;
+    },
+    async get(s, id){ const raw = kv.getItem(key(s, id)); return raw ? decode(raw) : undefined; },
+    async put(s, v){
+      const copy = {...v};
+      if (copy.data instanceof Blob) copy.data = await blobToDataURL(copy.data);
+      if (copy.thumb instanceof Blob) copy.thumb = await blobToDataURL(copy.thumb);
+      kv.setItem(key(s, v.id), JSON.stringify(copy));
+    },
+    async del(s, id){ kv.removeItem(key(s, id)); }
+  };
+}
+
+function memoryKV(){
+  const m = new Map();
+  return {
+    get length(){ return m.size; },
+    key: i => [...m.keys()][i],
+    getItem: k => m.has(k) ? m.get(k) : null,
+    setItem: (k, v) => m.set(k, v),
+    removeItem: k => m.delete(k)
+  };
+}
+
+async function createStorage(){
+  try {
+    localStorage.setItem('wg:test', '1');
+    localStorage.removeItem('wg:test');
+    return keyValueStorage(localStorage, 'ls');
+  } catch (e) { console.warn('localStorage недоступен:', e); }
+  return keyValueStorage(memoryKV(), 'memory');
+}
+
+/* ---------- Состояние ---------- */
+let db;
+let walls = [];
+let cats = [];
+let profile = {id:'profile', name:'Гость', about:'', avatar:''};
+let isAdmin = false;            // только в памяти: после перезагрузки всегда false
+let filter = 'all';
+let categoryFilter = 'all';
+const uploadCats = new Set();
+const urls = new Map();
+
+function urlOf(wall, field){
+  const k = wall.id + ':' + field;
+  const value = wall[field] || (field === 'thumb' ? wall.data : null);
+  if (typeof value === 'string') return value;
+  if (!urls.has(k)) urls.set(k, URL.createObjectURL(value));
+  return urls.get(k);
+}
+function dropURLs(id){
+  for (const field of ['data', 'thumb']) {
+    const k = id + ':' + field;
+    if (urls.has(k)) { URL.revokeObjectURL(urls.get(k)); urls.delete(k); }
+  }
+}
+
+/* ---------- Изображения ---------- */
+function loadImage(blob){
+  return new Promise((ok, fail) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('Файл не читается как изображение')); };
+    img.src = url;
+  });
+}
+
+const canvasBlob = (canvas, type, q) => new Promise((ok, fail) =>
+  canvas.toBlob(b => b ? ok(b) : fail(new Error('Не удалось обработать изображение')), type, q));
+
+async function makeThumb(img, maxWidth){
+  const scale = Math.min(1, maxWidth / img.naturalWidth);
+  const c = el('canvas', {width: Math.max(1, Math.round(img.naturalWidth * scale)),
+                          height: Math.max(1, Math.round(img.naturalHeight * scale))});
+  const g = c.getContext('2d');
+  g.fillStyle = '#14161b';
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return canvasBlob(c, 'image/jpeg', .85);
+}
+/* ---------- Локальные обои ---------- */
+const BUILTIN_WALLPAPERS = [
+  { id: 'retrowave-iphone', name: 'Retrowave iPhone', cats: ['all'], category: 'phone', width: 1084, height: 1920, created: Date.now(), data: 'assets/wallpoper/retrowave_iphone.jpg' },
+  { id: 'street-android', name: 'Street Android', cats: ['all'], category: 'phone', width: 1084, height: 1920, created: Date.now(), data: 'assets/wallpoper/street_android.jpg' },
+  { id: 'retrowave-pc', name: 'Retrowave PC', cats: ['all'], category: 'pc', width: 1920, height: 1084, created: Date.now(), data: 'assets/wallpoper/retrowave.pc.png' },
+  { id: 'gta6-pc', name: 'GTA 6 PC', cats: ['all'], category: 'pc', width: 1920, height: 1084, created: Date.now(), data: 'assets/wallpoper/gta6.pc.jpg' },
+  { id: 'cafe-pc', name: 'Cafe 24h', cats: ['all'], category: 'pc', width: 1920, height: 1084, created: Date.now(), data: 'assets/wallpoper/cafe_pc.jpg' },
+  { id: 'retrowavecat-pc', name: 'Retrowave Cat PC', cats: ['furry'], category: 'pc', width: 1920, height: 1080, created: Date.now(), data: 'assets/wallpoper/retrowavecat_pc.jpg' },
+  { id: 'retrowave-cat', name: 'Retrowave Cat', cats: ['furry'], category: 'pc', width: 1080, height: 1920, created: Date.now(), data: 'assets/wallpoper/retrowave_cat.jpg' },
+  { id: 'furry-1-a', name: 'Furry 1 (1)', cats: ['furry'], category: 'pc', width: 1920, height: 1080, created: Date.now(), data: 'assets/wallpoper/Furry 1 (1).jpg' },
+  { id: 'furry-1', name: 'Furry 1', cats: ['furry'], category: 'pc', width: 1920, height: 1080, created: Date.now(), data: 'assets/wallpoper/Furry 1.jpg' },
+  { id: 'furry-2', name: 'Furry 2', cats: ['furry'], category: 'pc', width: 1920, height: 1080, created: Date.now(), data: 'assets/wallpoper/Furry 2.jpg' },
+  { id: 'furry-3', name: 'Furry 3', cats: ['furry'], category: 'pc', width: 1920, height: 1080, created: Date.now(), data: 'assets/wallpoper/Furry 3.jpg' },
+  { id: 'furry-4', name: 'Furry 4', cats: ['furry'], category: 'pc', width: 1920, height: 1080, created: Date.now(), data: 'assets/wallpoper/Furry 4.jpg' },
+  { id: 'furry-5', name: 'Furry 5', cats: ['furry'], category: 'pc', width: 1920, height: 1084, created: Date.now(), data: 'assets/wallpoper/Furry 5.jpg' },
+  { id: 'tea-freestyle', name: 'Tea Freestyle', cats: ['furry'], category: 'phone', width: 941, height: 1672, created: Date.now(), data: 'assets/wallpoper/teafreestyle.png' }
+];
+
+/* ---------- Удаление встроенных картинок из прежних версий ---------- */
+async function removeBuiltIn(){
+  const flags = ['seeded', 'seeded-scenes', 'seeded-furry'];
+  const found = await Promise.all(flags.map(id => db.get('meta', id)));
+  if (!found.some(Boolean)) return;
+  const names = ['Северное сияние', 'Закат', 'Глубина', 'Графит', 'Луна в окне', 'Снежный закат', 'Космос',
+    'Неоновый дождь', 'Лис-астроном', 'Волк-путник', 'Кот-космонавт', 'Енот под зонтом',
+    'Зайчиха в весеннем лесу', 'Привал у костра'];
+  const cats = (await db.all('categories')).filter(c => ['Абстракция', 'Пейзажи', 'Фурри'].includes(c.name));
+  const used = new Set();
+  for (const w of await db.all('wallpapers')) {
+    if (names.includes(w.name) && [1280, 2560].includes(w.width) && w.cats.some(id => cats.some(c => c.id === id)))
+      await db.del('wallpapers', w.id);
+    else w.cats.forEach(id => used.add(id));
+  }
+  for (const c of cats) if (!used.has(c.id)) await db.del('categories', c.id);
+  for (const id of flags) await db.del('meta', id);
+}
+
+/* ---------- Галерея ---------- */
+const visible = () => walls.filter(w =>
+  (categoryFilter === 'all' || (w.category || 'pc') === categoryFilter) &&
+  (filter === 'all' || w.cats.includes(filter)));
+
+function setAvatar(node, src, name){
+  node.replaceChildren(src ? el('img', {src, alt:''}) : (name.trim()[0] || '?').toUpperCase());
+}
+
+function chip(text, on, onclick){
+  return el('button', {type:'button', className:'chip' + (on ? ' on' : ''), textContent:text, onclick,
+    'aria-pressed': String(on)});
+}
+
+const dataSize = data => typeof data === 'string'
+  ? (data.startsWith('data:')
+    ? (data.slice(data.indexOf(',') + 1).length * 0.75) / (1024 * 1024)
+    : null)
+  : data.size / (1024 * 1024);
+const dataType = data => {
+  if (typeof data !== 'string') return data.type;
+  if (data.startsWith('data:')) return data.slice(5, data.indexOf(';'));
+  const ext = data.split('.').pop().toLowerCase();
+  return ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+};
+const sizeText = w => {
+  const size = dataSize(w.data);
+  const dimensions = `${w.width}×${w.height}`;
+  if (size === null) return dimensions;
+  return `${dimensions} · ${size < 1
+    ? Math.round(size * 1024) + ' КБ' : size.toFixed(1) + ' МБ'}`;
+};
+
+function render(){
+  setAvatar($('headAvatar'), profile.avatar, profile.name);
+  $('headName').textContent = profile.name;
+  $('about').textContent = profile.about;
+  $('adminBadge').hidden = $('adminBtn').hidden = !isAdmin;
+
+  if (filter !== 'all' && !cats.some(c => c.id === filter)) filter = 'all';
+  const categoryTabs = [
+    {id:'all', name:'Все'},
+    {id:'pc', name:'ПК'},
+    {id:'phone', name:'Телефоны'}
+  ];
+  $('filters').replaceChildren(...[
+    ...categoryTabs.map(c => chip(c.name, categoryFilter === c.id, () => {
+      categoryFilter = c.id;
+      render();
+    })),
+    ...cats.map(c => chip(c.name, filter === c.id, () => {
+      filter = c.id;
+      render();
+    }))
+  ]);
+
+  const list = visible();
+  $('grid').replaceChildren(...list.map((w, i) => {
+    const card = el('article', {className:'card'},
+      el('button', {type:'button', className:'open', 'aria-label':'Открыть: ' + w.name, onclick: () => openViewer(w.id)},
+        el('img', {src: urlOf(w, 'thumb'), alt: w.name, loading:'lazy'})),
+      el('div', {className:'meta'},
+        el('div', {className:'title'},
+          el('b', {textContent: w.name}), el('small', {textContent: sizeText(w)})),
+        el('button', {type:'button', textContent:'Скачать', onclick: () => download(w)})));
+    card.style.animationDelay = Math.min(i * 40, 400) + 'ms';
+    return card;
+  }));
+  $('empty').hidden = list.length > 0;
+  $('empty').textContent = walls.length ? 'В этом разделе пока нет обоев.' : 'Галерея пока пуста.';
+
+  if (isAdmin) renderAdmin();
+}
+
+function download(w){
+  const name = w.name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim() || 'wallpaper';
+  const a = el('a', {href: urlOf(w, 'data'), download: `${name}.${TYPES[dataType(w.data)] || 'jpg'}`});
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+
+/* ---------- Полноэкранный просмотр ---------- */
+let currentId = null;
+let idleTimer;
+
+function showWall(id){
+  const list = visible();
+  const i = list.findIndex(w => w.id === id);
+  if (i < 0) return;
+  const w = list[i];
+  currentId = id;
+  const img = $('viewImg');
+  const src = urlOf(w, 'data');
+  if (img.getAttribute('src') !== src) {
+    img.classList.add('loading');
+    img.onload = () => img.classList.remove('loading');
+    img.src = src;
+  }
+  img.alt = w.name;
+  $('viewName').textContent = w.name;
+  $('viewInfo').textContent = `${sizeText(w)} · ${i + 1} из ${list.length}`;
+  $('prev').hidden = $('next').hidden = list.length < 2;
+}
+
+function step(dir){
+  const list = visible();
+  const i = list.findIndex(w => w.id === currentId);
+  showWall(list[(i + dir + list.length) % list.length].id);
+}
+
+function wake(){
+  $('viewer').classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if ($('howto').hidden) $('viewer').classList.add('idle');
+  }, 2800);
+}
+
+function openViewer(id){
+  $('howto').hidden = true;
+  $('viewer').showModal();
+  showWall(id);
+  wake();
+}
+
+function toggleFullscreen(){
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen)
+    document.documentElement.requestFullscreen().catch(() => toast('Браузер не разрешил полный экран', true));
+  else toast('Этот браузер не поддерживает полный экран', true);
+}
+
+$('viewDownload').onclick = () => download(walls.find(w => w.id === currentId));
+$('howBtn').onclick = () => { $('howto').hidden = !$('howto').hidden; wake(); };
+$('fsBtn').onclick = toggleFullscreen;
+$('fsBtn').hidden = !document.documentElement.requestFullscreen;
+$('viewClose').onclick = () => $('viewer').close();
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('viewer').addEventListener('close', () => {
+  clearTimeout(idleTimer);
+  if (document.fullscreenElement) document.exitFullscreen();
+});
+['pointermove', 'pointerdown', 'keydown'].forEach(ev => $('viewer').addEventListener(ev, wake));
+$('viewer').addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.code === 'KeyF') toggleFullscreen();
+});
+let touchX = null;
+$('viewImg').addEventListener('touchstart', e => { touchX = e.changedTouches[0].clientX; }, {passive:true});
+$('viewImg').addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+});
+
+/* ---------- Профиль ---------- */
+let draftAvatar = '';
+
+function openProfile(){
+  draftAvatar = profile.avatar;
+  $('pName').value = profile.name;
+  $('pAbout').value = profile.about;
+  setAvatar($('formAvatar'), draftAvatar, profile.name);
+  $('profile').showModal();
+}
+$('profileBtn').onclick = openProfile;
+$('adminProfile').onclick = openProfile;
+$('avatarPick').onclick = () => $('avatarFile').click();
+$('avatarClear').onclick = () => { draftAvatar = ''; setAvatar($('formAvatar'), '', $('pName').value); };
+$('avatarFile').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    if (!TYPES[file.type]) throw new Error('Нужен файл JPG, PNG или WebP');
+    const img = await loadImage(file);
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const c = el('canvas', {width: 256, height: 256});
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2,
+      side, side, 0, 0, 256, 256);
+    draftAvatar = c.toDataURL('image/png');
+    setAvatar($('formAvatar'), draftAvatar, $('pName').value);
+  } catch (err) { toast(err.message, true); }
+};
+$('profileForm').onsubmit = async e => {
+  e.preventDefault();
+  const next = {id:'profile', name: $('pName').value.trim() || 'Гость',
+                about: $('pAbout').value.trim(), avatar: draftAvatar};
+  try {
+    await db.put('meta', next);
+    profile = next;
+    $('profile').close();
+    render();
+    toast('Профиль сохранён');
+  } catch (err) { saveError(err); }
+};
+
+/* ---------- Админ-панель ---------- */
+function ask(text){
+  return new Promise(resolve => {
+    const d = $('confirm');
+    let answer = false;
+    $('confirmText').textContent = text;
+    $('confirmYes').onclick = () => { answer = true; d.close(); };
+    $('confirmNo').onclick = () => d.close();
+    d.addEventListener('close', () => resolve(answer), {once:true});
+    d.showModal();
+  });
+}
+
+/* Изменяет копию записи и применяет её только после успешного сохранения. */
+async function update(store, item, changes){
+  if (!isAdmin) return false;
+  try {
+    const next = {...item, ...changes};
+    await db.put(store, next);
+    Object.assign(item, changes);
+    return true;
+  } catch (e) { saveError(e); return false; }
+}
+
+async function toggleCat(wall, catId){
+  const next = wall.cats.includes(catId) ? wall.cats.filter(c => c !== catId) : [...wall.cats, catId];
+  await update('wallpapers', wall, {cats: next});
+  render();
+}
+
+function nameEditor(store, item, label){
+  const input = el('input', {type:'text', value: item.name, maxLength: 60, 'aria-label': label});
+  const form = el('form', {className:'line'}, input, el('button', {textContent:'Переименовать'}));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name) return toast('Введите название', true);
+    if (store === 'categories' && cats.some(c => c !== item && c.name.toLowerCase() === name.toLowerCase()))
+      return toast('Такой раздел уже есть', true);
+    if (await update(store, item, {name})) { toast('Переименовано'); render(); }
+  };
+  return form;
+}
+
+async function removeWall(w){
+  if (!await ask(`Удалить «${w.name}»?`) || !isAdmin) return;
+  try {
+    await db.del('wallpapers', w.id);
+    walls = walls.filter(x => x !== w);
+    dropURLs(w.id);
+    render();
+  } catch (e) { saveError(e); }
+}
+
+async function removeCat(c){
+  if (!await ask(`Удалить раздел «${c.name}»? Обои останутся в галерее.`) || !isAdmin) return;
+  try {
+    for (const w of walls.filter(w => w.cats.includes(c.id)))
+      if (!await update('wallpapers', w, {cats: w.cats.filter(id => id !== c.id)})) return;
+    await db.del('categories', c.id);
+    cats = cats.filter(x => x !== c);
+    uploadCats.delete(c.id);
+    render();
+  } catch (e) { saveError(e); }
+}
+
+function openPicker(cat){
+  const draw = () => {
+    $('pickerTitle').textContent = `Обои в разделе «${cat.name}»`;
+    $('pickerList').replaceChildren(...walls.map(w => {
+      const box = el('input', {type:'checkbox', checked: w.cats.includes(cat.id)});
+      box.onchange = async () => { await toggleCat(w, cat.id); draw(); };
+      const row = el('label', {}, box,
+        el('img', {src: urlOf(w, 'thumb'), alt:'', width: 112, height: 63}), el('span', {textContent: w.name}));
+      row.style.cssText = 'flex-direction:row;align-items:center;gap:12px;color:var(--text);cursor:pointer';
+      row.children[1].style.cssText = 'object-fit:cover;border-radius:8px';
+      return row;
+    }));
+    if (!walls.length) $('pickerList').textContent = 'Сначала загрузите обои.';
+  };
+  draw();
+  $('picker').showModal();
+}
+
+function renderAdmin(){
+  $('uploadCats').replaceChildren(...cats.map(c => chip(c.name, uploadCats.has(c.id), () => {
+    uploadCats.has(c.id) ? uploadCats.delete(c.id) : uploadCats.add(c.id);
+    renderAdmin();
+  })));
+  if (!cats.length) $('uploadCats').textContent = 'разделов пока нет';
+
+  $('wallList').replaceChildren(...walls.map(w => el('div', {className:'item'},
+    el('img', {src: urlOf(w, 'thumb'), alt:'', loading:'lazy'}),
+    el('div', {className:'fields'},
+      nameEditor('wallpapers', w, 'Название обоев'),
+      el('div', {className:'chips'}, ...cats.map(c => chip(c.name, w.cats.includes(c.id), () => toggleCat(w, c.id)))),
+      el('div', {className:'hint', textContent: sizeText(w)})),
+    el('button', {type:'button', className:'danger', textContent:'Удалить', onclick: () => removeWall(w)}))));
+
+  $('catList').replaceChildren(...cats.map(c => {
+    const form = nameEditor('categories', c, 'Название раздела');
+    form.append(
+      el('button', {type:'button', textContent:`Обои (${walls.filter(w => w.cats.includes(c.id)).length})`,
+        onclick: () => openPicker(c)}),
+      el('button', {type:'button', className:'danger', textContent:'Удалить', onclick: () => removeCat(c)}));
+    form.style.flexWrap = 'wrap';
+    return form;
+  }));
+}
+
+$('adminBtn').onclick = () => { if (isAdmin) { renderAdmin(); $('admin').showModal(); } };
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+  $('tab-walls').hidden = b.dataset.tab !== 'walls';
+  $('tab-cats').hidden = b.dataset.tab !== 'cats';
+});
+
+$('catForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!isAdmin) return;
+  const name = $('catName').value.trim();
+  if (!name) return toast('Введите название', true);
+  if (cats.some(c => c.name.toLowerCase() === name.toLowerCase())) return toast('Такой раздел уже есть', true);
+  const cat = {id: uid(), name, created: Date.now()};
+  try {
+    await db.put('categories', cat);
+    cats.push(cat);
+    $('catName').value = '';
+    render();
+  } catch (err) { saveError(err); }
+};
+
+let uploading = false;
+async function upload(fileList){
+  const files = [...fileList];
+  if (!isAdmin || !files.length) return;
+  if (uploading) return toast('Дождитесь окончания загрузки', true);
+  uploading = true;
+  $('pickFiles').disabled = true;
+  $('pickFiles').textContent = 'Загрузка…';
+  const targets = [...uploadCats];
+  let done = 0;
+  for (const file of files) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    const type = file.type || Object.keys(TYPES).find(t => TYPES[t] === (ext === 'jpeg' ? 'jpg' : ext));
+    if (!TYPES[type]) { toast(`${file.name}: поддерживаются только JPG, PNG и WebP`, true); continue; }
+    if (file.size > MAX_FILE) { toast(`${file.name}: файл больше 40 МБ`, true); continue; }
+    try {
+      const data = new Blob([file], {type});
+      const img = await loadImage(data);
+      const wall = {
+        id: uid(), name: file.name.replace(/\.[^.]+$/, '').slice(0, 60) || 'Без названия',
+        data, thumb: await makeThumb(img, 480),
+        width: img.naturalWidth, height: img.naturalHeight,
+        cats: targets.filter(id => cats.some(c => c.id === id)), created: Date.now()
+      };
+      await db.put('wallpapers', wall);
+      walls.unshift(wall);
+      done++;
+    } catch (e) {
+      if (e.message.startsWith('Файл не читается')) toast(`${file.name}: ${e.message}`, true);
+      else saveError(e);
+    }
+  }
+  uploading = false;
+  $('pickFiles').disabled = false;
+  $('pickFiles').textContent = 'Выбрать файлы';
+  render();
+  if (done) toast(`Загружено: ${done}`);
+}
+$('pickFiles').onclick = () => $('files').click();
+$('files').onchange = e => { upload([...e.target.files]); e.target.value = ''; };
+$('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); upload(e.dataTransfer.files); };
+/* Файл, брошенный мимо зоны, не должен открываться вместо приложения. */
+['dragover', 'drop'].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
+
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => document.body.append($('toasts'))));
+
+/* ---------- Скрытая консоль ---------- */
+/* Это защита интерфейса от случайного входа: код и пин видны в исходнике файла. */
+const ADMIN_PIN = '14881337';
+let awaitingPin = false;
+
+function resetConsole(){
+  awaitingPin = false;
+  $('cmd').type = 'text';
+  $('cmd').value = '';
+  $('prompt').textContent = '>';
+}
+function openConsole(){
+  resetConsole();
+  $('console').classList.add('show');
+  $('cmd').focus({preventScroll:true});
+}
+function closeConsole(){
+  $('console').classList.remove('show');
+  $('cmd').blur();
+  resetConsole();
+}
+
+$('hotspot').onclick = openConsole;
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
+  const open = $('console').classList.contains('show');
+  if (e.code === 'Backquote' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    if (!open && e.target.matches('input, textarea')) return;
+    e.preventDefault();
+    open ? closeConsole() : openConsole();
+  } else if (e.key === 'Escape' && open) closeConsole();
+});
+
+$('console').onsubmit = e => {
+  e.preventDefault();
+  const value = $('cmd').value.trim();
+  if (!value) return;
+  if (awaitingPin) {
+    if (value === ADMIN_PIN) {
+      isAdmin = true;
+      closeConsole();
+      render();
+      $('admin').showModal();
+      toast('Права администратора выданы до перезагрузки страницы');
+    } else {
+      closeConsole();
+      toast('Неверный пин-код', true);
+    }
+  } else if (value.toLowerCase() === 'giveadmin') {
+    awaitingPin = true;
+    $('cmd').value = '';
+    $('cmd').type = 'password';
+    $('prompt').textContent = 'PIN >';
+  } else {
+    $('cmd').value = '';
+    toast('Неизвестная команда', true);
+  }
+};
+
+/* ---------- Запуск ---------- */
+async function init(){
+  db = await createStorage();
+  try { await removeBuiltIn(); }
+  catch (e) { console.warn('Старые встроенные обои не удалены:', e); }
+  const seededAssets = await db.get('meta', 'seeded-assets-v2');
+  if (!seededAssets) {
+    const currentIds = new Set(BUILTIN_WALLPAPERS.map(wp => wp.id));
+    const legacyIds = new Set([
+      'custom-0', 'custom-1', 'custom-2', 'custom-3', 'custom-4', 'custom-5',
+      'my-1', 'my-2', 'my-3', 'my-4', 'my-5', 'tea-freestyle'
+    ]);
+    for (const w of await db.all('wallpapers')) {
+      if (currentIds.has(w.id) || legacyIds.has(w.id)) await db.del('wallpapers', w.id);
+    }
+    for (const wp of BUILTIN_WALLPAPERS) {
+      await db.put('wallpapers', wp);
+    }
+    await db.put('meta', { id: 'seeded-assets-v2', value: 1 });
+  }
+  try {
+    const [w, c, p] = await Promise.all([db.all('wallpapers'), db.all('categories'), db.get('meta', 'profile')]);
+    walls = w.sort((a, b) => b.created - a.created);
+    cats = c.sort((a, b) => a.created - b.created);
+    if (p) profile = p;
+  } catch (e) {
+    console.error(e);
+    toast('Не удалось прочитать сохранённые данные', true);
+  }
+  render();
+  if (db.kind === 'memory') toast('Хранилище браузера недоступно: изменения пропадут после перезагрузки', true);
+}
+init();
+</script>
+</body>
+</html>
