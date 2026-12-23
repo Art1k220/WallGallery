@@ -1,0 +1,26 @@
+name: Update wallpaper list
+
+on:
+  push:
+    paths:
+      - 'assets/wallpoper/**'
+  workflow_dispatch:
+
+jobs:
+  update-list:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate list.json
+        run: |
+          cd assets/wallpoper
+          ls -1 *.jpg *.jpeg *.png *.webp 2>/dev/null | python3 -c "import sys, json; print(json.dumps(sys.stdin.read().splitlines()))" > list.json
+      - name: Commit list.json
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add assets/wallpoper/list.json
+          git commit -m "Update wallpaper list" || echo "No changes"
+          git push
