@@ -886,6 +886,14 @@ async function loadAssetsFromList() {
     const existingIds = new Set(existing.map(w => w.id));
     const existingPaths = new Set(existing.map(w => w.data));
 
+        for (const w of existing) {
+      if (w.id && !w.id.startsWith('asset-')) {
+        const fileName = (w.data || '').split('/').pop();
+        if (files.includes(fileName)) {
+          await db.del('wallpapers', w.id);
+        }
+      }
+    }
     for (const file of files) {
       const id = 'asset-' + file;
       if (existingIds.has(id)) continue;
