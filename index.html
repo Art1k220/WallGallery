@@ -416,7 +416,7 @@ const BUILTIN_WALLPAPERS = [
   { id: 'furry-4', name: 'Furry 4', cats: ['furry'], category: 'pc', width: 1920, height: 1080, created: Date.now(), data: 'assets/wallpoper/Furry 4.jpg' },
   { id: 'furry-5', name: 'Furry 5', cats: ['furry'], category: 'pc', width: 1920, height: 1084, created: Date.now(), data: 'assets/wallpoper/Furry 5.jpg' },
   { id: 'tea-freestyle', name: 'Tea Freestyle', cats: ['furry'], category: 'phone', width: 941, height: 1672, created: Date.now(), data: 'assets/wallpoper/teafreestyle.png' }
-];
+  { id: 'new-wallpaper-1', name: 'New Wallpaper', cats: ['furry'], category: 'pc', width: 1920, height: 1080, created: Date.now(), data: 'assets/wallpoper/mlechny-put-oboi-1920x1080.jpg' },];
 
 /* ---------- Удаление встроенных картинок из прежних версий ---------- */
 async function removeBuiltIn(){
@@ -882,8 +882,8 @@ $('console').onsubmit = e => {
 async function init(){
   db = await createStorage();
   try { await removeBuiltIn(); }
-  catch (e) { console.warn('Старые встроенные обои не удалены:', e); }
-  const seededAssets = await db.get('meta', 'seeded-assets-v2');
+ catch (e) { console.warn('Старые встроенные обои не удалены:', e); }
+  const seededAssets = await db.get('meta', 'seeded-assets-v3');
   if (!seededAssets) {
     const currentIds = new Set(BUILTIN_WALLPAPERS.map(wp => wp.id));
     const legacyIds = new Set([
@@ -896,7 +896,7 @@ async function init(){
     for (const wp of BUILTIN_WALLPAPERS) {
       await db.put('wallpapers', wp);
     }
-    await db.put('meta', { id: 'seeded-assets-v2', value: 1 });
+   await db.put('meta', { id: 'seeded-assets-v3', value: 1 });
   }
   try {
     const [w, c, p] = await Promise.all([db.all('wallpapers'), db.all('categories'), db.get('meta', 'profile')]);
