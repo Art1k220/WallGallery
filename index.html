@@ -851,7 +851,6 @@ document.addEventListener('keydown', e => {
     open ? closeConsole() : openConsole();
   } else if (e.key === 'Escape' && open) closeConsole();
 });
-
 $('console').onsubmit = e => {
   e.preventDefault();
   const value = $('cmd').value.trim();
@@ -877,12 +876,44 @@ $('console').onsubmit = e => {
     toast('Неизвестная команда', true);
   }
 };
+/* ---------- Автозагрузка из list.json ---------- */
+async function loadAssetsFromList() {
+  try {
+    const res = await fetch('assets/wallpoper/list.json');
+    if (!res.ok) return;
+    const files = await res.json();
+    const existing = await db.all('wallpapers');
+    const existingIds = new Set(existing.map(w => w.id));
 
+    for (const file of files) {
+      const id = 'asset-' + file;
+      if (existingIds.has(id)) continue;
+
+      const isPhone = /iphone|android|phone|vertical/i.test(file);
+      const name = file.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+
+      const wp = {
+        id,
+        name,
+        cats: ['all'],
+        category: isPhone ? 'phone' : 'pc',
+        width: isPhone ? 1080 : 1920,
+        height: isPhone ? 1920 : 1080,
+        created: Date.now(),
+        data: 'assets/wallpoper/' + file
+      };
+      await db.put('wallpapers', wp);
+    }
+  } catch (e) {
+    console.warn('list.json не загружен:', e);
+  }
+}
 /* ---------- Запуск ---------- */
 async function init(){
   db = await createStorage();
   try { await removeBuiltIn(); }
- catch (e) { console.warn('Старые встроенные обои не удалены:', e); }
+  catch (e) { console.warn('Старые встроенные обои не удалены:', e); }
+   await loadAssetsFromList();
   const seededAssets = await db.get('meta', 'seeded-assets-v3');
   if (!seededAssets) {
     const currentIds = new Set(BUILTIN_WALLPAPERS.map(wp => wp.id));
