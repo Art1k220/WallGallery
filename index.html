@@ -882,12 +882,14 @@ async function loadAssetsFromList() {
     const res = await fetch('assets/wallpoper/list.json');
     if (!res.ok) return;
     const files = await res.json();
-    const existing = await db.all('wallpapers');
+       const existing = await db.all('wallpapers');
     const existingIds = new Set(existing.map(w => w.id));
+    const existingPaths = new Set(existing.map(w => w.data));
 
     for (const file of files) {
       const id = 'asset-' + file;
       if (existingIds.has(id)) continue;
+      if (existingPaths.has('assets/wallpoper/' + file)) continue;
 
       const isPhone = /iphone|android|phone|vertical/i.test(file);
       const name = file.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
