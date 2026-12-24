@@ -899,13 +899,20 @@ async function loadAssetsFromList() {
       if (existingIds.has(id)) continue;
       if (existingPaths.has('assets/wallpoper/' + file)) continue;
 
-      const isPhone = /iphone|android|phone|vertical/i.test(file);
+           const isPhone = /iphone|android|phone|vertical/i.test(file);
       const name = file.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      const lower = file.toLowerCase();
+      let cat = 'all';
+      if (lower.includes('furry')) cat = 'furry';
+      else if (lower.includes('city') || lower.includes('street') || lower.includes('neon')) cat = 'city';
+      else if (lower.includes('nature') || lower.includes('forest') || lower.includes('mountain') || lower.includes('lake')) cat = 'nature';
+      else if (lower.includes('space') || lower.includes('cosmos') || lower.includes('galaxy')) cat = 'space';
+      else if (lower.includes('synthwave') || lower.includes('retrowave')) cat = 'synthwave';
 
       const wp = {
         id,
         name,
-        cats: ['all'],
+        cats: [cat],
         category: isPhone ? 'phone' : 'pc',
         width: isPhone ? 1080 : 1920,
         height: isPhone ? 1920 : 1080,
