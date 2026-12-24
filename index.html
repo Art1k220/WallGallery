@@ -137,6 +137,7 @@ label input,label textarea{color:var(--text);font-size:15px}
   #toasts{left:12px;right:12px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#searchWrap.open #search{width:260px;opacity:1;padding:9px 12px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -154,6 +155,10 @@ label input,label textarea{color:var(--text);font-size:15px}
 
 <main>
   <p class="intro" id="about"></p>
+  <div id="searchWrap" style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+  <button id="searchBtn" type="button" aria-label="Поиск" style="width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px">🔍</button>
+  <input type="text" id="search" placeholder="Поиск обоев..." style="width:0;opacity:0;padding:0;border:0;transition:width .25s,opacity .25s">
+</div>
   <nav class="chips" id="filters" aria-label="Разделы"></nav>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" hidden></div>
@@ -358,7 +363,8 @@ let cats = [];
 let profile = {id:'profile', name:'Гость', about:'', avatar:''};
 let isAdmin = false;            // только в памяти: после перезагрузки всегда false
 let filter = 'all';
-let categoryFilter = 'all';
+let searchQuery = '';
+  let categoryFilter = 'all';
 const uploadCats = new Set();
 const urls = new Map();
 
@@ -438,10 +444,24 @@ async function removeBuiltIn(){
 }
 
 /* ---------- Галерея ---------- */
-const visible = () => walls.filter(w =>
-  (categoryFilter === 'all' || (w.category || 'pc') === categoryFilter) &&
-  (filter === 'all' || w.cats.includes(filter)));
+const TAG_ALIASES = {
+  'город': 'city', 'улица': 'city', 'неон': 'city',
+  'природа': 'nature', 'лес': 'nature', 'горы': 'nature', 'озеро': 'nature',
+  'космос': 'space', 'галактика': 'space',
+  'фурри': 'furry', 'пушистый': 'furry',
+  'синтвейв': 'synthwave', 'ретро': 'synthwave'
+};
 
+const visible = () => walls.filter(w => {
+  const matchCategory = categoryFilter === 'all' || (w.category || 'pc') === categoryFilter;
+  const matchFilter = filter === 'all' || w.cats.includes(filter);
+  const q = searchQuery.trim().toLowerCase();
+  const qAlias = TAG_ALIASES[q] || q;
+  const matchSearch = !q ||
+    (w.name || '').toLowerCase().includes(q) ||
+    (w.tags || []).some(t => t.toLowerCase().includes(q) || t.toLowerCase().includes(qAlias));
+  return matchCategory && matchFilter && matchSearch;
+});
 function setAvatar(node, src, name){
   node.replaceChildren(src ? el('img', {src, alt:''}) : (name.trim()[0] || '?').toUpperCase());
 }
@@ -902,17 +922,19 @@ async function loadAssetsFromList() {
            const isPhone = /iphone|android|phone|vertical/i.test(file);
       const name = file.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
       const lower = file.toLowerCase();
-      let cat = 'all';
-      if (lower.includes('furry')) cat = 'furry';
-      else if (lower.includes('city') || lower.includes('street') || lower.includes('neon')) cat = 'city';
-      else if (lower.includes('nature') || lower.includes('forest') || lower.includes('mountain') || lower.includes('lake')) cat = 'nature';
-      else if (lower.includes('space') || lower.includes('cosmos') || lower.includes('galaxy')) cat = 'space';
-      else if (lower.includes('synthwave') || lower.includes('retrowave')) cat = 'synthwave';
+      const tags = [];
+      if (lower.includes('furry')) tags.push('furry');
+      if (lower.includes('city') || lower.includes('street') || lower.includes('neon')) tags.push('city');
+      if (lower.includes('nature') || lower.includes('forest') || lower.includes('mountain') || lower.includes('lake')) tags.push('nature');
+      if (lower.includes('space') || lower.includes('cosmos') || lower.includes('galaxy')) tags.push('space');
+      if (lower.includes('synthwave') || lower.includes('retrowave')) tags.push('synthwave');
+      tags.push(isPhone ? 'phone' : 'pc');
 
       const wp = {
         id,
         name,
-        cats: [cat],
+        cats: ['all'],
+        tags: [...new Set(tags)],
         category: isPhone ? 'phone' : 'pc',
         width: isPhone ? 1080 : 1920,
         height: isPhone ? 1920 : 1080,
@@ -959,6 +981,22 @@ async function init(){
   if (db.kind === 'memory') toast('Хранилище браузера недоступно: изменения пропадут после перезагрузки', true);
 }
 init();
+$('searchBtn').addEventListener('click', () => {
+  const wrap = $('searchWrap');
+  wrap.classList.toggle('open');
+  if (wrap.classList.contains('open')) {
+    $('search').focus();
+  } else {
+    $('search').value = '';
+    searchQuery = '';
+    render();
+  }
+});
+
+$('search').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  render();
+});
 </script>
 </body>
 </html>
