@@ -25,7 +25,7 @@ button.primary:hover{background:#a3b1ff}
 button.danger{color:var(--danger)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-input[type=text],input[type=password],textarea{width:100%;background:#0f1115;border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:none;transition:border-color var(--t)}
+input[type=text],input[type=email],input[type=password],textarea{width:100%;background:#0f1115;border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:none;transition:border-color var(--t)}
 input:focus,textarea:focus{border-color:var(--accent)}
 textarea{resize:vertical;min-height:96px}
 
@@ -69,6 +69,12 @@ dialog::backdrop{background:rgba(3,4,6,.75);backdrop-filter:blur(6px)}
 label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px}
 label input,label textarea{color:var(--text);font-size:15px}
 .hint{color:var(--muted);font-size:13px}
+.file-name{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.users-table{width:100%;border-collapse:collapse;min-width:620px}
+.users-table th,.users-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.users-table th{color:var(--muted);font-size:13px}
+.users-table td:last-child{text-align:right}
+.users-table button{padding:6px 10px}
 
 #admin{width:min(1100px,calc(100vw - 32px));height:calc(100vh - 80px)}
 .tabs{position:sticky;top:0;background:var(--panel);z-index:2;display:flex;gap:8px;padding:16px 24px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
@@ -96,12 +102,6 @@ label input,label textarea{color:var(--text);font-size:15px}
 #howto{left:50%;bottom:24px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));background:rgba(20,22,27,.95);border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px}
 #howto ol{padding-left:20px;margin:8px 0}
 
-#hotspot{position:fixed;left:0;right:0;bottom:0;height:10px;z-index:8}
-#console{position:fixed;left:50%;bottom:20px;z-index:9;width:min(620px,calc(100vw - 32px));transform:translate(-50%,160%);visibility:hidden;opacity:0;transition:transform var(--t),opacity var(--t),visibility var(--t);background:#07080a;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 20px 60px #000a;font-family:Consolas,ui-monospace,monospace}
-#console.show{transform:translate(-50%,0);visibility:visible;opacity:1}
-#console input{border:0;background:none;padding:4px 0;font-family:inherit}
-#console .prompt{color:var(--accent);white-space:nowrap}
-
 #toasts{position:fixed;right:20px;bottom:20px;z-index:20;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toast{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:12px 16px;max-width:380px;animation:rise .3s both}
 .toast.error{border-left-color:var(--danger)}
@@ -109,14 +109,15 @@ label input,label textarea{color:var(--text);font-size:15px}
 @keyframes rise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
 @media (max-width:700px){
   .bar,main{padding-left:16px;padding-right:16px}
+  .bar{flex-wrap:wrap}
+  #proposalBtn,#authBtn{font-size:13px;padding:7px 10px}
   .user .name{display:none} .user{padding-right:5px}
   .item{grid-template-columns:1fr}
   .nav{width:44px;height:44px;margin-top:-22px}
 }
 @media (pointer:coarse){
   button{min-height:44px}
-  #hotspot{height:calc(28px + env(safe-area-inset-bottom))}
-  input[type=text],input[type=password],textarea{font-size:16px}
+  input[type=text],input[type=email],input[type=password],textarea{font-size:16px}
 }
 @media (max-width:700px), (max-height:500px){
   .bar{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:10px;gap:8px}
@@ -125,7 +126,7 @@ label input,label textarea{color:var(--text);font-size:15px}
   .grid{gap:12px}
   #filters{flex-wrap:nowrap;overflow-x:auto;margin-bottom:16px;padding-bottom:4px;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain}
   #filters .chip{flex:none}
-  #admin,#profile,#picker{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+  #admin,#profile,#auth,#proposal,#picker{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}
   .tabs{padding:10px 12px}
   .tabs h2{flex-basis:100%}
   #admin .box{padding:12px}
@@ -148,6 +149,8 @@ label input,label textarea{color:var(--text);font-size:15px}
     <div class="logo">Wall<span>Gallery</span></div>
     <span class="badge" id="adminBadge" hidden>Админ</span>
     <button id="adminBtn" hidden>Админ-панель</button>
+    <button class="primary" id="proposalBtn">Предложить свои обои</button>
+    <button id="authBtn">Войти</button>
     <button class="user" id="profileBtn" title="Редактировать профиль">
       <span class="avatar" id="headAvatar"></span><span class="name" id="headName"></span>
     </button>
@@ -201,9 +204,42 @@ label input,label textarea{color:var(--text);font-size:15px}
     </div>
     <label>Имя<input type="text" id="pName" maxlength="40" required></label>
     <label>Описание<textarea id="pAbout" maxlength="300"></textarea></label>
+    <p class="hint" id="profileEmail" hidden></p>
     <div class="row end">
       <button type="button" data-close>Отмена</button>
       <button class="primary" type="submit">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="auth">
+  <form class="box" id="authForm" autocomplete="on">
+    <h2 id="authTitle">Вход по одноразовому коду</h2>
+    <p class="hint" id="authHint">Введите почту — на неё придёт 6-значный код.</p>
+    <label>Электронная почта<input type="email" id="authEmail" maxlength="254" autocomplete="email" required></label>
+    <label id="authCodeWrap" hidden>6-значный код<input type="text" id="authCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>
+    <div class="row end">
+      <button type="button" data-close>Отмена</button>
+      <button type="button" id="authChangeEmail" hidden>Изменить почту</button>
+      <button class="primary" type="submit" id="authSubmit">Отправить код</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="proposal">
+  <form class="box" id="proposalForm">
+    <h2>Предложить свои обои</h2>
+    <p class="hint">Файл сохранится на этом устройстве в локальном хранилище сайта.</p>
+    <label>Название<input type="text" id="proposalName" maxlength="60" required></label>
+    <div class="row">
+      <button type="button" id="proposalPick">Выбрать JPG, PNG или WebP</button>
+      <input type="file" id="proposalFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+      <span class="file-name" id="proposalFileName">Файл не выбран</span>
+    </div>
+    <p class="hint">Максимальный размер — 40 МБ.</p>
+    <div class="row end">
+      <button type="button" data-close>Отмена</button>
+      <button class="primary" type="submit">Сохранить предложение</button>
     </div>
   </form>
 </dialog>
@@ -213,6 +249,7 @@ label input,label textarea{color:var(--text);font-size:15px}
     <h2>Админ-панель</h2>
     <button class="chip on" data-tab="walls">Обои</button>
     <button class="chip" data-tab="cats">Разделы</button>
+    <button class="chip" data-tab="users">Пользователи</button>
     <button id="adminProfile">Профиль</button>
     <button data-close>Закрыть</button>
   </div>
@@ -234,6 +271,14 @@ label input,label textarea{color:var(--text);font-size:15px}
     <div id="catList" class="box" style="padding:0"></div>
     <p class="hint">Добавить обои в раздел можно кнопкой «Обои» рядом с ним или отметками на вкладке «Обои». Удаление раздела не удаляет сами изображения.</p>
   </section>
+  <section class="box" id="tab-users" hidden>
+    <div class="row">
+      <h3>Пользователи</h3>
+      <button type="button" id="refreshProfiles">Обновить</button>
+    </div>
+    <p class="hint">Список и изменение ролей защищены RLS-политиками Supabase.</p>
+    <div id="userList" style="overflow-x:auto"></div>
+  </section>
 </dialog>
 
 <dialog id="picker">
@@ -254,11 +299,6 @@ label input,label textarea{color:var(--text);font-size:15px}
   </div>
 </dialog>
 
-<div id="hotspot" aria-hidden="true"></div>
-<form id="console" autocomplete="off">
-  <span class="prompt" id="prompt">&gt;</span>
-  <input type="text" id="cmd" aria-label="Консоль" spellcheck="false" autocapitalize="off">
-</form>
 <div id="toasts" aria-live="polite"></div>
 
 <script>
@@ -364,12 +404,22 @@ let db;
 let walls = [];
 let cats = [];
 let profile = {id:'profile', name:'Гость', about:'', avatar:''};
-let isAdmin = false;            // только в памяти: после перезагрузки всегда false
+let currentAccount = null;
+let isAdmin = false;
 let filter = 'all';
 let searchQuery = '';
   let categoryFilter = 'all';
 const uploadCats = new Set();
 const urls = new Map();
+
+/* Supabase-модуль сообщает о сессии и роли через это событие. */
+window.addEventListener('wg-auth-change', e => {
+  const {user, role, username} = e.detail;
+  currentAccount = user ? {id:user.id, email:user.email} : null;
+  isAdmin = role === 'admin';
+  if (user && username) profile = {...profile, name:username};
+  render();
+});
 
 function urlOf(wall, field){
   const k = wall.id + ':' + field;
@@ -497,6 +547,9 @@ function render(){
   setAvatar($('headAvatar'), profile.avatar, profile.name);
   $('headName').textContent = profile.name;
   $('about').textContent = profile.about;
+  $('authBtn').textContent = currentAccount ? 'Выйти' : 'Войти';
+  $('authBtn').title = currentAccount ? `Выйти из ${currentAccount.email}` : 'Войти или зарегистрироваться';
+  $('profileBtn').title = currentAccount ? 'Редактировать профиль' : 'Редактировать гостевой профиль';
   $('adminBadge').hidden = $('adminBtn').hidden = !isAdmin;
 
   if (filter !== 'all' && !cats.some(c => c.id === filter)) filter = 'all';
@@ -626,10 +679,12 @@ function openProfile(){
   draftAvatar = profile.avatar;
   $('pName').value = profile.name;
   $('pAbout').value = profile.about;
+  $('profileEmail').hidden = !currentAccount;
+  $('profileEmail').textContent = currentAccount ? `Аккаунт: ${currentAccount.email}` : '';
   setAvatar($('formAvatar'), draftAvatar, profile.name);
   $('profile').showModal();
 }
-$('profileBtn').onclick = openProfile;
+$('profileBtn').onclick = () => currentAccount ? openProfile() : window.supabaseAuth?.openAuth();
 $('adminProfile').onclick = openProfile;
 $('avatarPick').onclick = () => $('avatarFile').click();
 $('avatarClear').onclick = () => { draftAvatar = ''; setAvatar($('formAvatar'), '', $('pName').value); };
@@ -653,11 +708,64 @@ $('profileForm').onsubmit = async e => {
   const next = {id:'profile', name: $('pName').value.trim() || 'Гость',
                 about: $('pAbout').value.trim(), avatar: draftAvatar};
   try {
+    if (currentAccount) {
+      const updated = await window.supabaseAuth.updateUsername(next.name);
+      if (!updated) return;
+      const account = {...currentAccount, name: next.name, about: next.about, avatar: next.avatar};
+      await db.put('accounts', account);
+      currentAccount = account;
+    }
     await db.put('meta', next);
     profile = next;
     $('profile').close();
     render();
     toast('Профиль сохранён');
+  } catch (err) { saveError(err); }
+};
+
+/* ---------- Авторизация Supabase ---------- */
+/* Все действия с сессией и профилем выполняются в supabase-auth.js. */
+
+/* ---------- Предложение обоев ---------- */
+$('proposalPick').onclick = () => $('proposalFile').click();
+$('proposalFile').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $('proposalFileName').textContent = file.name;
+  if (!$('proposalName').value.trim())
+    $('proposalName').value = file.name.replace(/\.[^.]+$/, '').slice(0, 60);
+};
+$('proposalBtn').onclick = () => {
+  if (!currentAccount) {
+    toast('Чтобы предложить обои, нужно войти', true);
+    return;
+  }
+  $('proposalForm').reset();
+  $('proposalFileName').textContent = 'Файл не выбран';
+  $('proposal').showModal();
+};
+$('proposalForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!currentAccount) return toast('Нужно войти', true);
+  const file = $('proposalFile').files[0];
+  const name = $('proposalName').value.trim();
+  if (!name) return toast('Введите название обоев', true);
+  if (!file) return toast('Выберите файл обоев', true);
+  if (!TYPES[file.type]) return toast('Нужен файл JPG, PNG или WebP', true);
+  if (file.size > MAX_FILE) return toast('Файл больше 40 МБ', true);
+
+  try {
+    const proposal = {
+      id: uid(),
+      email: currentAccount.email,
+      name,
+      fileName: file.name,
+      data: new Blob([file], {type: file.type}),
+      created: Date.now()
+    };
+    await db.put('proposals', proposal);
+    $('proposal').close();
+    toast('Предложение сохранено на этом устройстве');
   } catch (err) { saveError(err); }
 };
 
@@ -776,6 +884,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
   $('tab-walls').hidden = b.dataset.tab !== 'walls';
   $('tab-cats').hidden = b.dataset.tab !== 'cats';
+  $('tab-users').hidden = b.dataset.tab !== 'users';
 });
 
 $('catForm').onsubmit = async e => {
@@ -842,63 +951,6 @@ $('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over')
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => document.body.append($('toasts'))));
 
-/* ---------- Скрытая консоль ---------- */
-/* Это защита интерфейса от случайного входа: код и пин видны в исходнике файла. */
-const ADMIN_PIN = '14881337';
-let awaitingPin = false;
-
-function resetConsole(){
-  awaitingPin = false;
-  $('cmd').type = 'text';
-  $('cmd').value = '';
-  $('prompt').textContent = '>';
-}
-function openConsole(){
-  resetConsole();
-  $('console').classList.add('show');
-  $('cmd').focus({preventScroll:true});
-}
-function closeConsole(){
-  $('console').classList.remove('show');
-  $('cmd').blur();
-  resetConsole();
-}
-
-$('hotspot').onclick = openConsole;
-document.addEventListener('keydown', e => {
-  if (document.querySelector('dialog[open]')) return;
-  const open = $('console').classList.contains('show');
-  if (e.code === 'Backquote' && !e.ctrlKey && !e.altKey && !e.metaKey) {
-    if (!open && e.target.matches('input, textarea')) return;
-    e.preventDefault();
-    open ? closeConsole() : openConsole();
-  } else if (e.key === 'Escape' && open) closeConsole();
-});
-$('console').onsubmit = e => {
-  e.preventDefault();
-  const value = $('cmd').value.trim();
-  if (!value) return;
-  if (awaitingPin) {
-    if (value === ADMIN_PIN) {
-      isAdmin = true;
-      closeConsole();
-      render();
-      $('admin').showModal();
-      toast('Права администратора выданы до перезагрузки страницы');
-    } else {
-      closeConsole();
-      toast('Неверный пин-код', true);
-    }
-  } else if (value.toLowerCase() === 'giveadmin') {
-    awaitingPin = true;
-    $('cmd').value = '';
-    $('cmd').type = 'password';
-    $('prompt').textContent = 'PIN >';
-  } else {
-    $('cmd').value = '';
-    toast('Неизвестная команда', true);
-  }
-};
 /* ---------- Автозагрузка из list.json ---------- */
 async function loadAssetsFromList() {
   try {
@@ -972,7 +1024,9 @@ async function init(){
    await db.put('meta', { id: 'seeded-assets-v3', value: 1 });
   }
   try {
-    const [w, c, p] = await Promise.all([db.all('wallpapers'), db.all('categories'), db.get('meta', 'profile')]);
+    const [w, c, p] = await Promise.all([
+      db.all('wallpapers'), db.all('categories'), db.get('meta', 'profile')
+    ]);
     walls = w.sort((a, b) => b.created - a.created);
     cats = c.sort((a, b) => a.created - b.created);
     if (p) profile = p;
@@ -1001,5 +1055,6 @@ $('search').addEventListener('input', e => {
   render();
 });
 </script>
+<script type="module" src="./supabase-auth.js"></script>
 </body>
 </html>
