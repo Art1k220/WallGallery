@@ -151,7 +151,7 @@ label input,label textarea{color:var(--text);font-size:15px}
     <button id="adminBtn" hidden>Админ-панель</button>
     <button class="primary" id="proposalBtn">Предложить свои обои</button>
     <button id="authBtn">Войти</button>
-    <button id="installBtn">Установить приложение</button>
+   <button id="installBtn">Установить приложение</button>
     <button class="user" id="profileBtn" title="Редактировать профиль">
       <span class="avatar" id="headAvatar"></span><span class="name" id="headName"></span>
     </button>
@@ -1050,25 +1050,23 @@ $('searchBtn').addEventListener('click', () => {
     render();
   }
 });
-
 $('search').addEventListener('input', e => {
   searchQuery = e.target.value;
   render();
 });
-let deferredPrompt = null;
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  deferredPrompt = e;
-});
 $('installBtn').addEventListener('click', async () => {
-  if (deferredPrompt) {
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
+  if (window.deferredPrompt) {
+    window.deferredPrompt.prompt();
+    await window.deferredPrompt.userChoice;
+    window.deferredPrompt = null;
   } else {
     toast('Откройте меню браузера (⋮) → «Установить приложение» или «Добавить на главный экран»');
   }
-})
+});
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  window.deferredPrompt = e;
+});
 </script>
 <script src="./supabase.js"></script>
 <script type="module" src="./supabase-auth.js"></script>
