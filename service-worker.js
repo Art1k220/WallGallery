@@ -1,5 +1,5 @@
-const CACHE = 'wg-v2';
-const ASSETS = ['./', './index.html', './supabase-auth.js', './manifest.json'];
+const CACHE = 'wg-v3';
+const ASSETS = ['./', './index.html', './supabase-auth.js', './manifest.json', "./supabase.js"];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
