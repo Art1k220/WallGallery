@@ -1070,6 +1070,11 @@ window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   window.deferredPrompt = e;
 });
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(console.warn);
+  });
+}
 </script>
 <script src="./supabase.js"></script>
 <script type="module" src="./supabase-auth.js"></script>
